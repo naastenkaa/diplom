@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+/* No design yet: plain, readable defaults only. */
+body {
+  font-family: system-ui, sans-serif;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px;
+  line-height: 1.5;
+}
+
+h1 {
+  font-size: 1.8rem;
+  font-weight: bold;
+  margin: 16px 0;
+}
+
+h2 {
+  font-size: 1.3rem;
+  font-weight: bold;
+  margin: 12px 0;
+}
+
+a {
+  color: blue;
+  text-decoration: underline;
+}
+
+input,
+button {
+  border: 1px solid #888;
+  padding: 4px 8px;
+}
+
+button {
+  background: #eee;
+  cursor: pointer;
+}
+
+table td,
+table th {
+  border: 1px solid #ccc;
+  padding: 4px 8px;
+  text-align: left;
+}
