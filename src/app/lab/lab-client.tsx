@@ -36,23 +36,14 @@ const PANELS = [
   {
     key: "svg",
     title: "SVG",
-    sub: "Елементи DOM, React-стан",
-    pros: ["Чіткі лінії й текст при будь-якому масштабі", "Стилі CSS, доступність, експорт у SVG без зусиль", "Без бібліотек"],
-    cons: ["Тисячі елементів гальмують", "Перетягування, виділення, трансформації треба писати самій"],
   },
   {
     key: "konva",
-    title: "Konva.js",
-    sub: "Canvas, react-konva",
-    pros: ["Декларативно, як React-компоненти", "Готові drag, Transformer (поворот, розмір), шари", "Швидко на сотнях об'єктів"],
-    cons: ["Текст і лінії розмиті без налаштування pixelRatio", "Доступність і експорт — окремо"],
+    title: "Konva",
   },
   {
     key: "fabric",
     title: "Fabric.js",
-    sub: "Canvas, імперативне API",
-    pros: ["Готові ручки виділення, поворот, масштаб", "Серіалізація сцени в JSON"],
-    cons: ["Сцена живе поза React: стан треба синхронізувати вручну", "Більша бібліотека, менше підходить до React"],
   },
 ] as const;
 
@@ -76,21 +67,13 @@ export function LabClient() {
       {PANELS.map((p) => (
         <section key={p.key}>
           <h2>
-            {p.title} <small>({p.sub})</small>
+            {p.title}
           </h2>
           <div key={`${p.key}-${stress}`} style={{ display: "inline-block", border: "1px solid #ccc" }}>
             {p.key === "svg" && <SvgDemo boxes={boxes} />}
             {p.key === "konva" && <KonvaDemo boxes={boxes} />}
             {p.key === "fabric" && <FabricDemo boxes={boxes} />}
           </div>
-          <ul>
-            {p.pros.map((t) => (
-              <li key={t}>+ {t}</li>
-            ))}
-            {p.cons.map((t) => (
-              <li key={t}>− {t}</li>
-            ))}
-          </ul>
         </section>
       ))}
     </>
