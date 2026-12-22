@@ -37,7 +37,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   const {error} = await supabase.auth.signInWithPassword({
     email: parsed.data.email,
     password: parsed.data.password });
-  if (error) return {errors: { from: error.message }, 
+  if (error) return {errors: { form: error.message }, 
   values: {email: parsed.data.email}};
 
   redirect ("/projects");
