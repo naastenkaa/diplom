@@ -39,5 +39,9 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   values: {email: parsed.data.email}};
 }
 
-export async function signOut() {}
+export async function signOut() {
+  const supabase = createClient( await cookies());
+  await supabase.auth.signOut();
+  redirect ("/login");
+}
 
