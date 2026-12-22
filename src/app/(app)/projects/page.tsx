@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import { createProject } from "./actions";
 
 export const metadata: Metadata = { title: "Мої проєкти" };
 
@@ -13,7 +14,13 @@ export default async function ProjectsPage() {
   return (
     <>
       <h1>Мої проєкти</h1>
+      <form action = {createProject}>
+        <input name="title" placeholder="Назва нового проєкту" />
+        <button type="submit">Створити</button>
+      </form>
+      <hr />
       <p>Тут буде список проєктів.</p>
     </>
   );
 }
+
