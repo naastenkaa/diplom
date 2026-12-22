@@ -3,6 +3,8 @@
 import { fieldErrors, signInSchema, signUpSchema, type FieldErrors } from "@/lib/domain/validation";
 import { cookies } from "next/headers"; //доступ куки (логично блин)
 import { createClient } from "@/utils/supabase/server"; //создание клиента Supabase на сервере
+import { redirect } from "next/navigation"; //редирект перенаправляет на другую страницу
+
 
 export type AuthState = { errors?: FieldErrors; values?: Record<string, string> } | undefined;
 
@@ -37,6 +39,8 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
     password: parsed.data.password });
   if (error) return {errors: { from: error.message }, 
   values: {email: parsed.data.email}};
+
+  redirect ("/projects");
 }
 
 export async function signOut() {
@@ -44,4 +48,3 @@ export async function signOut() {
   await supabase.auth.signOut();
   redirect ("/login");
 }
-
