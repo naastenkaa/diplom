@@ -75,19 +75,20 @@ export default function PlanEditor() {
     const nodeByld = new Map(plan.nodes.map((n) => [n.id, n])); // Создание карты для быстрого доступа к узлам по их идентификаторам
     const length = start && mouse ? Math.hypot(mouse.x - start.x, mouse.y - start.y) : 0; // Вычисление длины линии между точкой начала и текущей позицией мыши
 
-    return (
+    
+return (
         <div>
-            <p>Клацніть, щоб почати, і ще раз щоб завершити. Завершіть креслення ESC</p>
-            <Stage width = {WIDTH} height={HEIGHT} onMouseMove={(e) => setMouse(pointAt(e))} style = {{ "border": "1px solid #ccc", width: WIDTH}}>
-
-                {/* Отрисовка сетки */}
-                <Layer listening= {false}>
+            <p>Клацніть, щоб почати стіну, і ще раз, щоб завершити. Esc завершує креслення.</p>
+            <Stage width={WIDTH} height={HEIGHT} onClick={handleMouseDown} onMouseMove={(e) => setMouse(pointAt(e))} 
+            style={{ border: "1px solid #ccc", width: WIDTH }}>
+                <Layer listening={false}>
                     {Array.from({ length: WIDTH / GRID + 1 }, (_, i) => (
+                        <Line key={`v${i}`} points={[i * GRID, 0, i * GRID, HEIGHT]} stroke="#eee" />
+                    ))}
+                    {Array.from({ length: HEIGHT / GRID + 1 }, (_, i) => (
                         <Line key={`h${i}`} points={[0, i * GRID, WIDTH, i * GRID]} stroke="#eee" />
-                    ))} 
+                    ))}
                 </Layer>
-
-                {/* Отрисовка стен */}
                 <Layer listening={false}>
                     {plan.walls.map((w) => {
                         const a = nodeByld.get(w.a);
@@ -97,21 +98,16 @@ export default function PlanEditor() {
                             <Line key={w.id} points={[a.x, a.y, b.x, b.y]} stroke="#333" strokeWidth={w.thickness} lineCap="round"/>
                         );
                     })}
-
-                    {/* Отрисовка линии, которая следует за мышью */}
                     {start && mouse && (
                         <>
-                        <Line points={[start.x, start.y, mouse.x, mouse.y]} stroke="#3b82f6" 
-                        strokeWidth={DEFAULT_WALL_THICKNESS} opacity={0.5} lineCap="round" />
-                        
-                        <Text x={mouse.x + 12} y={mouse.y +12} text={`${Math.round(length)} см`} fontSize={14}/>
+                            <Line points={[start.x, start.y, mouse.x, mouse.y]} stroke="#3b82f6" 
+                            strokeWidth={DEFAULT_WALL_THICKNESS} opacity={0.5} lineCap="round" />
+                            <Text x={mouse.x + 12} y={mouse.y + 12} text={`${Math.round(length)} см`} fontSize={14} />
                         </>
-                    )}
-                    {mouse&& <Circle x={mouse.x} y={mouse.y} radius={4} fill="#3b82f6" />}
+                    )} 
+                    {mouse && <Circle x={mouse.x} y={mouse.y} radius={4} fill="#3b82f6" />}
                 </Layer>
             </Stage>
         </div>
     );
 }
-
-

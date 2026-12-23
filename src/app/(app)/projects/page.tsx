@@ -13,7 +13,7 @@ export default async function ProjectsPage() {
   const {data: {user} } = await supabase.auth.getUser();
   if (!user) redirect ("/login");
   const {data: projects} = await supabase.from("projects")
-  .select("id, title, creates_at")
+  .select("id, title, created_at")
   .eq ("owner_id", user.id)
   .order ("created_at", {ascending: false});
   return (

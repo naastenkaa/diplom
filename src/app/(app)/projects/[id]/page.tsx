@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import { EditorLoader } from "@/components/editor/editor-loader"
 
 export const metadata: Metadata = { title: "Проєкт" };
 
@@ -14,11 +15,9 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
   const { id } = await params;
   return (
     <>
-      <Link href="/projects">← Усі проєкти</Link>
+      <Link href="/projects"> Усі проєкти</Link>
       <h1>Проєкт {id}</h1>
-      <p>
-        Тут буде редактор плану. Прототип перетягування: <Link href="/lab">/lab</Link>.
-      </p>
+      <EditorLoader/>
     </>
   );
 }
