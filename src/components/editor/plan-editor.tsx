@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { KonvaEventObject } from "konva/lib/Node";
-import {Circle, Group, Layer, Line, Stage, Text } from "react-konva";
+import {Circle, Group, Rect, Layer, Line, Stage, Text } from "react-konva";
+import { FURNITURE } from "@/lib/plan/furniture";
 import { DEFAULT_WALL_THICKNESS, type Plan } from "@/lib/plan/types";
 import { roomAreaM2, totalAreaM2, type Point } from "@/lib/plan/geometry";
 import { savePlan } from "@/app/(app)/projects/actions";
@@ -67,6 +68,7 @@ export default function PlanEditor({ projectId, initialPlan }: Props) {
     };
 
     function handleMouseDown(e: KonvaEventObject<MouseEvent>) {
+        if (e.target !== e.target.getStage()) return; // клик по мебели, а не по пустому полю
         const p = pointAt(e);
         if (!p) return;
         // первый клик: начинаем новый контур
@@ -86,6 +88,7 @@ export default function PlanEditor({ projectId, initialPlan }: Props) {
                 name: `Кімната ${next.rooms.length + 1}`,
                 nodeIds,
             };
+
             next = { ...next, rooms: [...next.rooms, room] };
             setPlan(next);
             setStart(null); // контур закончен, перестаём чертить
@@ -95,6 +98,31 @@ export default function PlanEditor({ projectId, initialPlan }: Props) {
         setPlan(next);
         setStart(p);
         setChain([...chain, p]);
+    }
+
+     
+    // Добавить предмет мебели в центр поля
+     function addItem(type: string) {
+        const f = FURNITURE.find((x) => x.type === type);
+        if (!f) return;
+        const item = {
+            id: crypto.randomUUID(),
+            type: f.type,
+            x: snap(WIDTH / 2),
+            y: snap(HEIGHT / 2),
+            width: f.width,
+            depth: f.depth,
+            rotation: 0,
+            color: f.color,
+        };
+        
+        setPlan({ ...plan, items: [...plan.items, item] });
+    }
+    
+    // Запомнить новое место предмета после перетаскивания
+    function moveItem(id: string, x: number, y: number) {
+        setPlan({...plan, items: plan.items.map((it) => (it.id === id ? { ...it, x, y } : it)),
+        });
     }
 
     const nodeByld = new Map(plan.nodes.map((n) => [n.id, n])); // Создание карты для быстрого доступа к узлам по их идентификаторам
@@ -111,6 +139,11 @@ return (
             <button onClick={handleSave}>Зберегти</button> {status}
             <p>Клацніть, щоб почати стіну, і ще раз, щоб завершити. Esc завершує креслення.</p>
             <p>Загальна площа: {totalAreaM2(plan).toFixed(1)} м²</p>
+            <p>Меблі:{" "} {FURNITURE.map((f) => (
+                    <button key={f.type} onClick={() => addItem(f.type)}> 
+                    + {f.name} </button>
+                ))}
+            </p>
             <Stage width={WIDTH} height={HEIGHT} onClick={handleMouseDown} onMouseMove={(e) => setMouse(pointAt(e))} 
             style={{ border: "1px solid #ccc", width: WIDTH }}>
                 <Layer listening={false}>
@@ -159,6 +192,21 @@ return (
                     )}
                     {mouse && <Circle x={mouse.x} y={mouse.y} radius={4} fill="#3b82f6" />}
                 </Layer>
+                <Layer>
+                    {plan.items.map((it) => ( <Group key={it.id} x={it.x} y={it.y} rotation={it.rotation} draggable onDragEnd={(e) => {
+                                const x = snap(e.target.x());
+                                const y = snap(e.target.y());
+                                e.target.position({ x, y });
+                                moveItem(it.id, x, y);
+                            }}>
+                            <Rect x={-it.width / 2} y={-it.depth / 2} width={it.width} height={it.depth} fill={it.color ?? "#ddd"} stroke="#555"
+                            strokeWidth={1} />
+                            <Text x={-it.width / 2} y={-7} width={it.width} align="center" fontSize={12} text={FURNITURE.find((f) => f.type === it.type)?.name ?? it.type}
+                            />
+                        </Group>
+                    ))}
+                </Layer>
+
             </Stage>
         </div>
     );
