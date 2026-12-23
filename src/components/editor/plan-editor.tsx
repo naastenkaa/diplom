@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import type { KonvaEventObject } from "konva/lib/Node";
-import {Circle, Layer, Line, Stage, Text } from "react-konva";
+import {Circle, Group, Layer, Line, Stage, Text } from "react-konva";
 import { DEFAULT_WALL_THICKNESS, type Plan } from "@/lib/plan/types";
-import type { Point } from "@/lib/plan/geometry";
+import { roomAreaM2, totalAreaM2, type Point } from "@/lib/plan/geometry";
 import { savePlan } from "@/app/(app)/projects/actions";
 
 
@@ -90,6 +90,7 @@ return (
         <div>
             <button onClick={handleSave}>Зберегти</button> {status}
             <p>Клацніть, щоб почати стіну, і ще раз, щоб завершити. Esc завершує креслення.</p>
+            <p>Загальна площа: {totalAreaM2(plan).toFixed(1)} м²</p>
             <Stage width={WIDTH} height={HEIGHT} onClick={handleMouseDown} onMouseMove={(e) => setMouse(pointAt(e))} 
             style={{ border: "1px solid #ccc", width: WIDTH }}>
                 <Layer listening={false}>
@@ -101,6 +102,24 @@ return (
                     ))}
                 </Layer>
                 <Layer listening={false}>
+                     {plan.rooms.map((r) => {
+                        const pts = r.nodeIds.map((id) => nodeByld.get(id)) .filter((n) => n !== undefined);
+                        if (pts.length < 3) return null;
+                        const cx = pts.reduce((sum, p) => sum + p.x, 0) / pts.length;
+                        const cy = pts.reduce((sum, p) => sum + p.y, 0) / pts.length;
+                        return (
+                            <Group key={r.id}>
+                                <Line points={pts.flatMap((p) => [p.x, p.y])} closed fill="#f3ede4" />
+                                <Text
+                                    x={cx - 60}
+                                    y={cy - 14}
+                                    width={120}
+                                    align="center"
+                                    fontSize={14}
+                                    text={`${r.name}\n${roomAreaM2(plan, r.id).toFixed(1)} м²`}/>
+                            </Group>
+                        );
+                    })}
                     {plan.walls.map((w) => {
                         const a = nodeByld.get(w.a);
                         const b = nodeByld.get(w.b);
