@@ -1,0 +1,117 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { KonvaEventObject } from "konva/lib/Node";
+import {Circle, Layer, Line, Stage, Text } from "react-konva";
+import { DEFAULT_WALL_THICKNESS, emptyPlan } from "@/lib/plan/types";
+import type { Point } from "@/lib/plan/geometry";
+
+//1px = 1cm
+const WIDTH = 900;
+const HEIGHT = 600;
+const GRID = 20;
+
+const snap = (value: number) => Math.round(value / GRID) * GRID;
+
+
+// Функция для создания пустого плана
+export default function PlanEditor() {
+    const [plan, setPlan] = useState(emptyPlan());
+    const [start, setStart] = useState<Point | null>(null); // Точка начала линии
+    const [mouse, setMouse] = useState<Point | null>(null); // Точка, где находится мышь
+
+    useEffect(() => { // нажатия клавиши Escape = нет работы
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") setStart(null);
+        };
+
+        window.addEventListener("keydown", onKey);
+
+        return () => {
+            window.removeEventListener("keydown", onKey);
+        };}, 
+    []);
+
+    function pointAt ( e: KonvaEventObject<MouseEvent>): Point | null {
+    const p = e.target.getStage()?.getPointerPosition();
+    return p ? { x: snap(p.x), y: snap(p.y) } : null;
+    }
+
+    // Добавление стены между двумя точками
+    function addWall ( from: Point, to: Point) {
+    const nodes = [...plan.nodes];
+
+    const nodeld = (p: Point) => {
+    const found = nodes.find((n) => n.x === p.x && n.y === p.y);
+    if (found) return found.id;
+    const id = crypto.randomUUID();
+    nodes.push({ id, x: p.x, y: p.y });
+    return id;
+    };
+
+ // Проверка, существует ли уже стена между этими точками
+    const a = nodeld(from);
+    const b = nodeld(to);
+    const exists = plan.walls.some (
+        (w) => (w.a === a&&w.b === b) || (w.a === b && w.b === a),
+    );
+    if (exists) return;
+
+    // Создание новой стену и добавление ее в план
+    const wall = {
+        id: crypto.randomUUID(), a,b, thickness: DEFAULT_WALL_THICKNESS
+    };
+    setPlan({ ...plan, nodes, walls: [...plan.walls, wall]});
+    } 
+
+    function handleMouseDown (e: KonvaEventObject<MouseEvent>) {
+        const p = pointAt(e);
+        if (!p) return;
+        if (start && start.x === p.x && start.y === p.y) return;
+        if (start) addWall (start, p);
+        setStart(p); // точка начала следующей линии 
+    }
+
+    const nodeByld = new Map(plan.nodes.map((n) => [n.id, n])); // Создание карты для быстрого доступа к узлам по их идентификаторам
+    const length = start && mouse ? Math.hypot(mouse.x - start.x, mouse.y - start.y) : 0; // Вычисление длины линии между точкой начала и текущей позицией мыши
+
+    return (
+        <div>
+            <p>Клацніть, щоб почати, і ще раз щоб завершити. Завершіть креслення ESC</p>
+            <Stage width = {WIDTH} height={HEIGHT} onMouseMove={(e) => setMouse(pointAt(e))} style = {{ "border": "1px solid #ccc", width: WIDTH}}>
+
+                {/* Отрисовка сетки */}
+                <Layer listening= {false}>
+                    {Array.from({ length: WIDTH / GRID + 1 }, (_, i) => (
+                        <Line key={`h${i}`} points={[0, i * GRID, WIDTH, i * GRID]} stroke="#eee" />
+                    ))} 
+                </Layer>
+
+                {/* Отрисовка стен */}
+                <Layer listening={false}>
+                    {plan.walls.map((w) => {
+                        const a = nodeByld.get(w.a);
+                        const b = nodeByld.get(w.b);
+                        if (!a || !b) return null;
+                        return (
+                            <Line key={w.id} points={[a.x, a.y, b.x, b.y]} stroke="#333" strokeWidth={w.thickness} lineCap="round"/>
+                        );
+                    })}
+
+                    {/* Отрисовка линии, которая следует за мышью */}
+                    {start && mouse && (
+                        <>
+                        <Line points={[start.x, start.y, mouse.x, mouse.y]} stroke="#3b82f6" 
+                        strokeWidth={DEFAULT_WALL_THICKNESS} opacity={0.5} lineCap="round" />
+                        
+                        <Text x={mouse.x + 12} y={mouse.y +12} text={`${Math.round(length)} см`} fontSize={14}/>
+                        </>
+                    )}
+                    {mouse&& <Circle x={mouse.x} y={mouse.y} radius={4} fill="#3b82f6" />}
+                </Layer>
+            </Stage>
+        </div>
+    );
+}
+
+
