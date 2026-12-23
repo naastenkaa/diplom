@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import type { KonvaEventObject } from "konva/lib/Node";
 import {Circle, Layer, Line, Stage, Text } from "react-konva";
-import { DEFAULT_WALL_THICKNESS, emptyPlan } from "@/lib/plan/types";
+import { DEFAULT_WALL_THICKNESS, type Plan } from "@/lib/plan/types";
 import type { Point } from "@/lib/plan/geometry";
+import { savePlan } from "@/app/(app)/projects/actions";
+
 
 //1px = 1cm
 const WIDTH = 900;
@@ -15,8 +17,11 @@ const snap = (value: number) => Math.round(value / GRID) * GRID;
 
 
 // Функция для создания пустого плана
-export default function PlanEditor() {
-    const [plan, setPlan] = useState(emptyPlan());
+type Props = { projectId: string; initialPlan: Plan };
+
+export default function PlanEditor({ projectId, initialPlan }: Props) {
+    const [plan, setPlan] = useState(initialPlan);
+    const [status, setStatus] = useState("");
     const [start, setStart] = useState<Point | null>(null); // Точка начала линии
     const [mouse, setMouse] = useState<Point | null>(null); // Точка, где находится мышь
 
@@ -75,9 +80,15 @@ export default function PlanEditor() {
     const nodeByld = new Map(plan.nodes.map((n) => [n.id, n])); // Создание карты для быстрого доступа к узлам по их идентификаторам
     const length = start && mouse ? Math.hypot(mouse.x - start.x, mouse.y - start.y) : 0; // Вычисление длины линии между точкой начала и текущей позицией мыши
 
+    async function handleSave() {
+        setStatus("Збереження...");
+        const ok = await savePlan(projectId, plan);
+        setStatus(ok ? "Збережено" : "Не вдалося зберегти");
+    }
     
 return (
         <div>
+            <button onClick={handleSave}>Зберегти</button> {status}
             <p>Клацніть, щоб почати стіну, і ще раз, щоб завершити. Esc завершує креслення.</p>
             <Stage width={WIDTH} height={HEIGHT} onClick={handleMouseDown} onMouseMove={(e) => setMouse(pointAt(e))} 
             style={{ border: "1px solid #ccc", width: WIDTH }}>
