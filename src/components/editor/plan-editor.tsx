@@ -24,10 +24,14 @@ export default function PlanEditor({ projectId, initialPlan }: Props) {
     const [status, setStatus] = useState("");
     const [start, setStart] = useState<Point | null>(null); // Точка начала линии
     const [mouse, setMouse] = useState<Point | null>(null); // Точка, где находится мышь
+    const [chain, setChain] = useState<Point[]>([]); // точки текущего контура
 
     useEffect(() => { // нажатия клавиши Escape = нет работы
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") setStart(null);
+             if (e.key === "Escape") {
+                setStart(null);
+                setChain([]);
+            }
         };
 
         window.addEventListener("keydown", onKey);
@@ -43,38 +47,54 @@ export default function PlanEditor({ projectId, initialPlan }: Props) {
     }
 
     // Добавление стены между двумя точками
-    function addWall ( from: Point, to: Point) {
-    const nodes = [...plan.nodes];
-
-    const nodeld = (p: Point) => {
-    const found = nodes.find((n) => n.x === p.x && n.y === p.y);
-    if (found) return found.id;
-    const id = crypto.randomUUID();
-    nodes.push({ id, x: p.x, y: p.y });
-    return id;
+    function withWall(base: Plan, from: Point, to: Point): Plan {
+        const nodes = [...base.nodes];
+        const nodeld = (p: Point) => {
+            const found = nodes.find((n) => n.x === p.x && n.y === p.y);
+            if (found) return found.id;
+            const id = crypto.randomUUID();
+            nodes.push({ id, x: p.x, y: p.y });
+            return id;
+        };
+        const a = nodeld(from);
+        const b = nodeld(to);
+        const exists = base.walls.some(
+            (w) => (w.a === a && w.b === b) || (w.a === b && w.b === a),
+        );
+        if (exists) return { ...base, nodes }; // стена уже есть: новую не добавляем
+        const wall = { id: crypto.randomUUID(), a, b, thickness: DEFAULT_WALL_THICKNESS };
+        return { ...base, nodes, walls: [...base.walls, wall] };
     };
 
- // Проверка, существует ли уже стена между этими точками
-    const a = nodeld(from);
-    const b = nodeld(to);
-    const exists = plan.walls.some (
-        (w) => (w.a === a&&w.b === b) || (w.a === b && w.b === a),
-    );
-    if (exists) return;
-
-    // Создание новой стену и добавление ее в план
-    const wall = {
-        id: crypto.randomUUID(), a,b, thickness: DEFAULT_WALL_THICKNESS
-    };
-    setPlan({ ...plan, nodes, walls: [...plan.walls, wall]});
-    } 
-
-    function handleMouseDown (e: KonvaEventObject<MouseEvent>) {
+    function handleMouseDown(e: KonvaEventObject<MouseEvent>) {
         const p = pointAt(e);
         if (!p) return;
-        if (start && start.x === p.x && start.y === p.y) return;
-        if (start) addWall (start, p);
-        setStart(p); // точка начала следующей линии 
+        // первый клик: начинаем новый контур
+        if (!start) {
+            setStart(p);
+            setChain([p]);
+            return;
+        }
+        if (start.x === p.x && start.y === p.y) return;
+        let next = withWall(plan, start, p);
+        // клик в первую точку контура: контур замкнут, делаем комнату
+        const first = chain[0];
+        if (chain.length >= 3 && p.x === first.x && p.y === first.y) {
+            const nodeIds = chain.map((c) => next.nodes.find((n) => n.x === c.x && n.y === c.y)!.id,);
+            const room = {
+                id: crypto.randomUUID(),
+                name: `Кімната ${next.rooms.length + 1}`,
+                nodeIds,
+            };
+            next = { ...next, rooms: [...next.rooms, room] };
+            setPlan(next);
+            setStart(null); // контур закончен, перестаём чертить
+            setChain([]);
+            return;
+        }
+        setPlan(next);
+        setStart(p);
+        setChain([...chain, p]);
     }
 
     const nodeByld = new Map(plan.nodes.map((n) => [n.id, n])); // Создание карты для быстрого доступа к узлам по их идентификаторам
@@ -135,6 +155,8 @@ return (
                             <Text x={mouse.x + 12} y={mouse.y + 12} text={`${Math.round(length)} см`} fontSize={14} />
                         </>
                     )} 
+                    {chain.length >= 3 && ( <Circle x={chain[0].x} y={chain[0].y} radius={8} stroke="#16a34a" strokeWidth={2} />
+                    )}
                     {mouse && <Circle x={mouse.x} y={mouse.y} radius={4} fill="#3b82f6" />}
                 </Layer>
             </Stage>
