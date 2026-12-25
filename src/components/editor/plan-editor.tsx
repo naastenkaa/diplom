@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { KonvaEventObject } from "konva/lib/Node";
-import {Circle, Group, Rect, Layer, Line, Stage, Text } from "react-konva";
+import type Konva from "konva";
+import {Circle, Group, Rect, Layer, Line, Stage, Text, Transformer} from "react-konva";
 import { FURNITURE } from "@/lib/plan/furniture";
-import { DEFAULT_WALL_THICKNESS, type Plan } from "@/lib/plan/types";
+import { DEFAULT_WALL_THICKNESS, type Plan, type PlanItem } from "@/lib/plan/types";
 import { roomAreaM2, totalAreaM2, type Point } from "@/lib/plan/geometry";
 import { savePlan } from "@/app/(app)/projects/actions";
+
 
 
 //1px = 1cm
@@ -26,6 +28,8 @@ export default function PlanEditor({ projectId, initialPlan }: Props) {
     const [start, setStart] = useState<Point | null>(null); // Точка начала линии
     const [mouse, setMouse] = useState<Point | null>(null); // Точка, где находится мышь
     const [chain, setChain] = useState<Point[]>([]); // точки текущего контура
+    const [selectedId, setSelectedId] = useState<string | null>(null); // какой предмет выделен
+    const trRef = useRef<Konva.Transformer>(null); // ссылка на рамку с ручками
 
     useEffect(() => { // нажатия клавиши Escape = нет работы
         const onKey = (e: KeyboardEvent) => {
@@ -41,6 +45,27 @@ export default function PlanEditor({ projectId, initialPlan }: Props) {
             window.removeEventListener("keydown", onKey);
         };}, 
     []);
+
+     // Удаление выделенного предмета клавишей Delete
+     useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Delete" && selectedId) {
+                setPlan((p) => ({ ...p, items: p.items.filter((it) => it.id !== selectedId) }));
+                setSelectedId(null);
+            }
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [selectedId]);
+
+
+    // Показать рамку с ручками вокруг выделенного предмета
+    useEffect(() => {
+        const tr = trRef.current;
+        if (!tr) return;
+        const node = selectedId ? tr.getStage()?.findOne("#" + selectedId) : undefined;
+        tr.nodes(node ? [node] : []);
+    }, [selectedId, plan]);
 
     function pointAt ( e: KonvaEventObject<MouseEvent>): Point | null {
     const p = e.target.getStage()?.getPointerPosition();
@@ -69,6 +94,7 @@ export default function PlanEditor({ projectId, initialPlan }: Props) {
 
     function handleMouseDown(e: KonvaEventObject<MouseEvent>) {
         if (e.target !== e.target.getStage()) return; // клик по мебели, а не по пустому полю
+         setSelectedId(null);
         const p = pointAt(e);
         if (!p) return;
         // первый клик: начинаем новый контур
@@ -115,7 +141,7 @@ export default function PlanEditor({ projectId, initialPlan }: Props) {
             rotation: 0,
             color: f.color,
         };
-        
+
         setPlan({ ...plan, items: [...plan.items, item] });
     }
     
@@ -123,6 +149,11 @@ export default function PlanEditor({ projectId, initialPlan }: Props) {
     function moveItem(id: string, x: number, y: number) {
         setPlan({...plan, items: plan.items.map((it) => (it.id === id ? { ...it, x, y } : it)),
         });
+    }
+
+      // Изменить любые поля предмета (размер, поворот, место)
+    function updateItem(id: string, patch: Partial<PlanItem>) {
+        setPlan({ ...plan, items: plan.items.map((it) => (it.id === id ? { ...it, ...patch } : it)) });
     }
 
     const nodeByld = new Map(plan.nodes.map((n) => [n.id, n])); // Создание карты для быстрого доступа к узлам по их идентификаторам
@@ -193,20 +224,28 @@ return (
                     {mouse && <Circle x={mouse.x} y={mouse.y} radius={4} fill="#3b82f6" />}
                 </Layer>
                 <Layer>
-                    {plan.items.map((it) => ( <Group key={it.id} x={it.x} y={it.y} rotation={it.rotation} draggable onDragEnd={(e) => {
+                    {plan.items.map((it) => ( <Group key={it.id} x={it.x} y={it.y} rotation={it.rotation} id={it.id} onClick={() => setSelectedId(it.id)} onTransformEnd={(e) => {
+                                    const node = e.target;
+                                    const width = Math.max(10, Math.round(it.width * node.scaleX()));
+                                    const depth = Math.max(10, Math.round(it.depth * node.scaleY()));
+                                    node.scaleX(1);
+                                    node.scaleY(1);
+                                    updateItem(it.id, {width, depth, rotation: Math.round(node.rotation()), x: Math.round(node.x()), y: Math.round(node.y()), });
+                                 }}
+                                draggable onDragEnd={(e) => {
                                 const x = snap(e.target.x());
                                 const y = snap(e.target.y());
                                 e.target.position({ x, y });
                                 moveItem(it.id, x, y);
                             }}>
-                            <Rect x={-it.width / 2} y={-it.depth / 2} width={it.width} height={it.depth} fill={it.color ?? "#ddd"} stroke="#555"
+                            <Rect x={-it.width / 2} y={-it.depth / 2} width={it.width} height={it.depth} fill={it.color ?? "#ddd"} stroke={it.id === selectedId ? "#2563eb" : "#555"}
                             strokeWidth={1} />
                             <Text x={-it.width / 2} y={-7} width={it.width} align="center" fontSize={12} text={FURNITURE.find((f) => f.type === it.type)?.name ?? it.type}
                             />
                         </Group>
                     ))}
+                    <Transformer ref={trRef} rotationSnaps={[0, 45, 90, 135, 180, 225, 270, 315]} flipEnabled={false}/>
                 </Layer>
-
             </Stage>
         </div>
     );
