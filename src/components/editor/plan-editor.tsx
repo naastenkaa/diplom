@@ -6,7 +6,7 @@ import type Konva from "konva";
 import {Circle, Group, Rect, Layer, Line, Stage, Text, Transformer} from "react-konva";
 import { FURNITURE } from "@/lib/plan/furniture";
 import { DEFAULT_WALL_THICKNESS, type Plan, type PlanItem } from "@/lib/plan/types";
-import { roomAreaM2, totalAreaM2, type Point } from "@/lib/plan/geometry";
+import { overlappingItemIds, roomAreaM2, totalAreaM2, type Point } from "@/lib/plan/geometry";
 import { savePlan } from "@/app/(app)/projects/actions";
 
 
@@ -157,6 +157,7 @@ export default function PlanEditor({ projectId, initialPlan }: Props) {
     }
 
     const nodeByld = new Map(plan.nodes.map((n) => [n.id, n])); // Создание карты для быстрого доступа к узлам по их идентификаторам
+    const overlaps = overlappingItemIds(plan.items);
     const length = start && mouse ? Math.hypot(mouse.x - start.x, mouse.y - start.y) : 0; // Вычисление длины линии между точкой начала и текущей позицией мыши
 
     async function handleSave() {
@@ -170,6 +171,7 @@ return (
             <button onClick={handleSave}>Зберегти</button> {status}
             <p>Клацніть, щоб почати стіну, і ще раз, щоб завершити. Esc завершує креслення.</p>
             <p>Загальна площа: {totalAreaM2(plan).toFixed(1)} м²</p>
+            {overlaps.size > 0 && <p style={{color: "#dc2626"}} > Деякі меблі перетинаються </p>}
             <p>Меблі:{" "} {FURNITURE.map((f) => (
                     <button key={f.type} onClick={() => addItem(f.type)}> 
                     + {f.name} </button>
@@ -238,7 +240,7 @@ return (
                                 e.target.position({ x, y });
                                 moveItem(it.id, x, y);
                             }}>
-                            <Rect x={-it.width / 2} y={-it.depth / 2} width={it.width} height={it.depth} fill={it.color ?? "#ddd"} stroke={it.id === selectedId ? "#2563eb" : "#555"}
+                            <Rect x={-it.width / 2} y={-it.depth / 2} width={it.width} height={it.depth} fill={overlaps.has(it.id)? "fca5a5":(it.color?? "#ddd")} stroke={it.id === selectedId ? "#2563eb" : "#555"}
                             strokeWidth={1} />
                             <Text x={-it.width / 2} y={-7} width={it.width} align="center" fontSize={12} text={FURNITURE.find((f) => f.type === it.type)?.name ?? it.type}
                             />

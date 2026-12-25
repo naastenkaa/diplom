@@ -45,3 +45,61 @@ export function rectangleRoomPlan(width: number, height: number, name = "Кім�
   plan.rooms = [{ id: "r1", name, nodeIds: plan.nodes.map((n) => n.id) }];
   return plan;
 }
+
+export function itemCorners (it: {
+  x: number;
+  y: number;
+  width: number;
+  depth: number;
+  rotation: number;
+}): Point[] {
+
+  const rad = (it.rotation * Math.PI)/180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const hw = it.width/2;
+  const hd = it.depth/2;
+  const local = [
+    {x: -hw, y: -hd},
+    {x: hw, y: -hd},
+    {x: hw, y: hd},
+    {x: -hw, y: hd},
+  ];
+
+  return local.map((p)=> ({
+    x: it.x + p.x * cos - p.y * sin,
+    y: it.y + p.x * sin + p.y * cos,
+  }));
+}
+
+export function polygonsOverlap(a: Point[], b: Point[]):
+boolean {
+for (const poly of [a,b]) {
+  for (let i =0; i< poly.length; i++) {
+    const p = poly[i];
+    const q = poly[(i+1) % poly.length];
+    const axis = {x: q.y - p.y, y: p.x - q.x}   
+    const project = (pts: Point[]) => pts.map((v) => v.x * axis.x + v.y * axis.y);    
+    const pa = project(a);   
+    const pb = project(b);
+    const gap = Math.max(...pa) <= Math.min(...pb) + 0.001 || Math.max(...pb) <= Math.min(...pa) + 0.001;
+    if (gap) return false;
+}}
+
+return true;
+}
+
+
+export function overlappingItemIds(items: Plan["items"]): Set<string> {
+  const result = new Set<string>();
+  const corners = items.map(itemCorners);
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      if(polygonsOverlap(corners[i], corners[j])) {
+        result.add(items[i].id);
+        result.add(items[j].id);
+    }
+    }
+  }
+  return result;
+}

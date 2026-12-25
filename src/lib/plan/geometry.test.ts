@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { polygonArea, rectangleRoomPlan, totalAreaM2 } from "./geometry";
+import { polygonArea, rectangleRoomPlan, totalAreaM2, polygonsOverlap, overlappingItemIds } from "./geometry";
 import { parsePlan } from "./types";
 
 describe("plan geometry", () => {
@@ -36,4 +36,37 @@ describe("plan geometry", () => {
   it("rejects malformed plans", () => {
     expect(() => parsePlan({ schema: 1, nodes: "oops" })).toThrow();
   });
+});
+
+describe("item overlap", () => {
+  const item = (id: string, x: number, y: number, rotation = 0) => ({
+    id, type: "table", x, y, width: 100, depth: 100, rotation,
+  });
+
+  it("finds overlapping items", () => {
+    const ids = overlappingItemIds([item("a",0,0), item("b",50,0), item("c",500,0)]);
+    expect([...ids].sort()).toEqual(["a","b"]);
+  });
+
+  it("does not count items that only touch", () => {   
+  expect(overlappingItemIds([item("a", 0, 0), item("b", 100, 0)]).size).toBe(0);
+  });
+
+    
+  it("works for rotated items", () => {    
+  // квадрат, повёрнутый на 45°, углом заходит в соседни    
+  expect(overlappingItemIds([item("a", 0, 0, 45), item("b", 115, 0)]).size).toBe(2);   
+  // а так уже не достаёт 
+  expect(overlappingItemIds([item("a", 0, 0, 45), item("b", 125, 0)]).size).toBe(0);
+  });
+
+   
+  it("separates far polygons", () => {  
+  const sq = (x: number) => [    
+  { x, y: 0 }, { x: x + 10, y: 0 }, { x: x + 10, y: 10 }, { x, y: 10 },  
+  ];  
+  expect(polygonsOverlap(sq(0), sq(20))).toBe(false);  
+  expect(polygonsOverlap(sq(0), sq(5))).toBe(true);
+  });
+
 });
