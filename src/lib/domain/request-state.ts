@@ -53,7 +53,7 @@ export function isOpen(status: RequestStatus): boolean {
 }
 
 export const REQUEST_STATUS_LABEL: Record<RequestStatus, string> = {
-  PENDING: "Очікує відповіді",
+  PENDING: "Отримала запит. Очікуйте на відповідь!",
   ACCEPTED: "У роботі",
   DECLINED: "Відхилено",
   CANCELLED: "Скасовано",
