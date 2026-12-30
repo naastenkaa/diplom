@@ -15,7 +15,7 @@ export default async function DesignerPage() {
   .from ("profiles").select("role").eq("id", user.id).single();
   if (profile?.role !== "DESIGNER") redirect ("/projects");
   const {data: dp} = await supabase
-  .from("desiner_profiles")
+  .from("designer_profiles")
   .select("specialization, bio, approved")
   .eq("id", user.id)
   .maybeSingle();

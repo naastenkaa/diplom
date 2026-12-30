@@ -17,7 +17,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <>
       <header>
-        <Logo /> | <Link href="/projects">Проєкти</Link> | <Link href="/designer">Кабінет дизайнера</Link> |{" "}
+        <Logo /> | <Link href="/projects">Проєкти</Link> | <Link href="/designers">Дизайнери</Link> | <Link href="/designer">Кабінет дизайнера</Link> |{" "}
         <Link href="/admin">Адмінка</Link> | <form action={signOut} style={{ display: "inline"}}> {profile?.name} ({profile?.role}) |
           <button type="submit">Вийти</button>
         </form>
