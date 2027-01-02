@@ -7,7 +7,7 @@ import {Circle, Group, Rect, Layer, Line, Stage, Text, Transformer} from "react-
 import { FURNITURE } from "@/lib/plan/furniture";
 import { DEFAULT_WALL_THICKNESS, type Plan, type PlanItem } from "@/lib/plan/types";
 import { overlappingItemIds, roomAreaM2, totalAreaM2, type Point } from "@/lib/plan/geometry";
-import { savePlan } from "@/app/(app)/projects/actions";
+import { proposeVersion, savePlan } from "@/app/(app)/projects/actions";
 
 
 
@@ -20,11 +20,12 @@ const snap = (value: number) => Math.round(value / GRID) * GRID;
 
 
 // Функция для создания пустого плана
-type Props = { projectId: string; initialPlan: Plan };
+type Props = { projectId: string; initialPlan: Plan; mode: "owner" | "designer" };
 
-export default function PlanEditor({ projectId, initialPlan }: Props) {
+export default function PlanEditor({ projectId, initialPlan, mode }: Props) {
     const [plan, setPlan] = useState(initialPlan);
     const [status, setStatus] = useState("");
+    const [note, setNote] = useState("");
     const [start, setStart] = useState<Point | null>(null); // Точка начала линии
     const [mouse, setMouse] = useState<Point | null>(null); // Точка, где находится мышь
     const [chain, setChain] = useState<Point[]>([]); // точки текущего контура
@@ -165,10 +166,21 @@ export default function PlanEditor({ projectId, initialPlan }: Props) {
         const ok = await savePlan(projectId, plan);
         setStatus(ok ? "Збережено" : "Не вдалося зберегти");
     }
+
+    async function handlePropose() {      
+        setStatus("Надсилання...");     
+        const ok = await proposeVersion(projectId, plan, note);      
+        setStatus(ok ? "Версію надіслано клієнту" : "Не вдалося надіслати версію");      
+        if (ok) setNote("");  
+    }
     
 return (
-        <div>
-            <button onClick={handleSave}>Зберегти</button> {status}
+        <div>{mode === "owner" ? (<button onClick={handleSave}>Зберегти</button>) : (               
+            <>                    
+            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Коментар до версії" maxLength={500} />                   
+            <button onClick={handlePropose}>Запропонувати версію</button>                
+            </>           
+            )}{" "} {status}
             <p>Клацніть, щоб почати стіну, і ще раз, щоб завершити. Esc завершує креслення.</p>
             <p>Загальна площа: {totalAreaM2(plan).toFixed(1)} м²</p>
             {overlaps.size > 0 && <p style={{color: "#dc2626"}} > Деякі меблі перетинаються </p>}
@@ -240,7 +252,7 @@ return (
                                 e.target.position({ x, y });
                                 moveItem(it.id, x, y);
                             }}>
-                            <Rect x={-it.width / 2} y={-it.depth / 2} width={it.width} height={it.depth} fill={overlaps.has(it.id)? "fca5a5":(it.color?? "#ddd")} stroke={it.id === selectedId ? "#2563eb" : "#555"}
+                            <Rect x={-it.width / 2} y={-it.depth / 2} width={it.width} height={it.depth} fill={overlaps.has(it.id)? "#fca5a5":(it.color?? "#ddd")} stroke={it.id === selectedId ? "#2563eb" : "#555"}
                             strokeWidth={1} />
                             <Text x={-it.width / 2} y={-7} width={it.width} align="center" fontSize={12} text={FURNITURE.find((f) => f.type === it.type)?.name ?? it.type}
                             />

@@ -3,6 +3,8 @@
 import { cookies } from "next/headers"; //доступ куки 
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache"; 
+import { z } from "zod";
 import { projectTitleSchema } from "@/lib/domain/validation";
 import { emptyPlan, planSchema, type Plan } from "@/lib/plan/types";
 
@@ -34,3 +36,28 @@ export async function savePlan(projectId: string, plan: Plan) {
 
     return !error;
 }
+
+const proposeSchema = z.object({   
+    projectId: z.uuid(),    
+    note: z.string().trim().max(500),
+});
+
+// Дизайнер предлагает новую версию плана. План клиента (projects.plan) НЕ меняется.
+export async function proposeVersion(projectId: string, plan: Plan, note: string) {  
+    const input = proposeSchema.safeParse({ projectId, note });   
+    const parsedPlan = planSchema.safeParse(plan);  
+    if (!input.success || !parsedPlan.success) return false;
+
+    
+    const supabase = createClient(await cookies());   
+    const { error } = await supabase.from("project_versions").insert({    
+        project_id: input.data.projectId,     
+        plan: parsedPlan.data,      
+        note: input.data.note || null,   
+    });
+
+    if (error) return false;  
+    revalidatePath(`/projects/${projectId}`);  
+    return true;
+}
+
